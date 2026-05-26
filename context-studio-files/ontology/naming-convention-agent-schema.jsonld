@@ -1,0 +1,641 @@
+{
+  "@context": {
+    "@vocab": "https://schema.org/",
+    "cs": "https://contextstudio.ai/schema/",
+    "agent": "cs:Agent",
+    "capability": "cs:Capability",
+    "rule": "cs:Rule",
+    "pattern": "cs:Pattern",
+    "validation": "cs:Validation",
+    "severity": "cs:Severity",
+    "fileType": "cs:FileType",
+    "identifierType": "cs:IdentifierType"
+  },
+  "@type": "cs:Agent",
+  "@id": "https://contextstudio.ai/agents/naming-convention-checker",
+  "name": "Naming Convention Check Agent",
+  "version": "1.0.0",
+  "description": "Validates naming conventions for files and code identifiers including kebab-case for regular files, PascalCase for React/Vue components, and SCREAMING_SNAKE_CASE for constants",
+  "author": {
+    "@type": "Organization",
+    "name": "Context Studio"
+  },
+  "dateCreated": "2026-05-24",
+  "license": "MIT",
+  "capabilities": [
+    {
+      "@type": "cs:Capability",
+      "name": "file-naming-validation",
+      "description": "Validates file naming conventions based on file type and context"
+    },
+    {
+      "@type": "cs:Capability",
+      "name": "code-identifier-validation",
+      "description": "Validates code identifiers including variables, functions, classes, and constants"
+    },
+    {
+      "@type": "cs:Capability",
+      "name": "component-detection",
+      "description": "Detects React and Vue components for PascalCase validation"
+    },
+    {
+      "@type": "cs:Capability",
+      "name": "constant-detection",
+      "description": "Identifies constants for SCREAMING_SNAKE_CASE validation"
+    }
+  ],
+  "supportedLanguages": [
+    "JavaScript",
+    "TypeScript",
+    "JSX",
+    "TSX",
+    "Vue"
+  ],
+  "rules": [
+    {
+      "@type": "cs:Rule",
+      "@id": "rule:kebab-case-files",
+      "name": "Kebab Case for Regular Files",
+      "description": "Regular files should use kebab-case naming convention (lowercase with hyphens)",
+      "category": "file-naming",
+      "severity": "error",
+      "enabled": true,
+      "pattern": {
+        "@type": "cs:Pattern",
+        "name": "kebab-case",
+        "regex": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "description": "Lowercase letters and numbers separated by hyphens",
+        "examples": {
+          "valid": [
+            "user-service.js",
+            "api-client.ts",
+            "data-utils.js",
+            "auth-middleware.ts",
+            "config-loader.js"
+          ],
+          "invalid": [
+            "UserService.js",
+            "api_client.ts",
+            "dataUtils.js",
+            "Auth-Middleware.ts",
+            "CONFIG_LOADER.js"
+          ]
+        }
+      },
+      "appliesTo": {
+        "fileTypes": [
+          ".js",
+          ".ts",
+          ".mjs",
+          ".cjs"
+        ],
+        "excludePatterns": [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**",
+          "**/*.config.js",
+          "**/*.config.ts"
+        ],
+        "conditions": [
+          {
+            "type": "not-component",
+            "description": "File is not a React or Vue component"
+          }
+        ]
+      },
+      "violation": {
+        "message": "File name '{{fileName}}' should use kebab-case (lowercase with hyphens)",
+        "suggestion": "Rename to: {{suggestedName}}",
+        "autoFixable": false
+      }
+    },
+    {
+      "@type": "cs:Rule",
+      "@id": "rule:pascal-case-components",
+      "name": "PascalCase for React/Vue Components",
+      "description": "React and Vue components should use PascalCase naming convention",
+      "category": "file-naming",
+      "severity": "error",
+      "enabled": true,
+      "pattern": {
+        "@type": "cs:Pattern",
+        "name": "PascalCase",
+        "regex": "^[A-Z][a-zA-Z0-9]*$",
+        "description": "Starts with uppercase letter, followed by letters and numbers",
+        "examples": {
+          "valid": [
+            "UserProfile.jsx",
+            "DataTable.tsx",
+            "NavigationBar.vue",
+            "LoginForm.jsx",
+            "AppHeader.tsx"
+          ],
+          "invalid": [
+            "userProfile.jsx",
+            "data-table.tsx",
+            "navigation_bar.vue",
+            "loginForm.jsx",
+            "app-header.tsx"
+          ]
+        }
+      },
+      "appliesTo": {
+        "fileTypes": [
+          ".jsx",
+          ".tsx",
+          ".vue"
+        ],
+        "conditions": [
+          {
+            "type": "is-component",
+            "description": "File exports a React or Vue component"
+          }
+        ],
+        "excludePatterns": [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**"
+        ]
+      },
+      "violation": {
+        "message": "Component file '{{fileName}}' should use PascalCase",
+        "suggestion": "Rename to: {{suggestedName}}",
+        "autoFixable": false
+      }
+    },
+    {
+      "@type": "cs:Rule",
+      "@id": "rule:screaming-snake-case-constants",
+      "name": "SCREAMING_SNAKE_CASE for Constants",
+      "description": "Constants should use SCREAMING_SNAKE_CASE naming convention (uppercase with underscores)",
+      "category": "code-identifier",
+      "severity": "warning",
+      "enabled": true,
+      "pattern": {
+        "@type": "cs:Pattern",
+        "name": "SCREAMING_SNAKE_CASE",
+        "regex": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$",
+        "description": "Uppercase letters and numbers separated by underscores",
+        "examples": {
+          "valid": [
+            "API_KEY",
+            "MAX_RETRY_COUNT",
+            "DEFAULT_TIMEOUT",
+            "BASE_URL",
+            "ERROR_MESSAGES"
+          ],
+          "invalid": [
+            "apiKey",
+            "maxRetryCount",
+            "default-timeout",
+            "baseUrl",
+            "error_messages"
+          ]
+        }
+      },
+      "appliesTo": {
+        "identifierTypes": [
+          "const",
+          "constant",
+          "enum-member"
+        ],
+        "conditions": [
+          {
+            "type": "is-constant",
+            "description": "Identifier is declared as a constant or enum member"
+          },
+          {
+            "type": "primitive-or-frozen",
+            "description": "Value is a primitive type or frozen object"
+          }
+        ],
+        "fileTypes": [
+          ".js",
+          ".ts",
+          ".jsx",
+          ".tsx"
+        ],
+        "excludePatterns": [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**"
+        ]
+      },
+      "violation": {
+        "message": "Constant '{{identifierName}}' should use SCREAMING_SNAKE_CASE",
+        "suggestion": "Rename to: {{suggestedName}}",
+        "autoFixable": false
+      }
+    },
+    {
+      "@type": "cs:Rule",
+      "@id": "rule:camel-case-variables",
+      "name": "camelCase for Variables and Functions",
+      "description": "Variables and functions should use camelCase naming convention",
+      "category": "code-identifier",
+      "severity": "warning",
+      "enabled": true,
+      "pattern": {
+        "@type": "cs:Pattern",
+        "name": "camelCase",
+        "regex": "^[a-z][a-zA-Z0-9]*$",
+        "description": "Starts with lowercase letter, followed by letters and numbers",
+        "examples": {
+          "valid": [
+            "userName",
+            "getUserData",
+            "isValid",
+            "handleClick",
+            "fetchApiData"
+          ],
+          "invalid": [
+            "UserName",
+            "get_user_data",
+            "is-valid",
+            "HandleClick",
+            "FETCH_API_DATA"
+          ]
+        }
+      },
+      "appliesTo": {
+        "identifierTypes": [
+          "variable",
+          "function",
+          "method",
+          "parameter"
+        ],
+        "conditions": [
+          {
+            "type": "not-constant",
+            "description": "Identifier is not a constant"
+          }
+        ],
+        "fileTypes": [
+          ".js",
+          ".ts",
+          ".jsx",
+          ".tsx"
+        ],
+        "excludePatterns": [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**"
+        ]
+      },
+      "violation": {
+        "message": "{{identifierType}} '{{identifierName}}' should use camelCase",
+        "suggestion": "Rename to: {{suggestedName}}",
+        "autoFixable": false
+      }
+    },
+    {
+      "@type": "cs:Rule",
+      "@id": "rule:pascal-case-classes",
+      "name": "PascalCase for Classes and Interfaces",
+      "description": "Classes, interfaces, and types should use PascalCase naming convention",
+      "category": "code-identifier",
+      "severity": "error",
+      "enabled": true,
+      "pattern": {
+        "@type": "cs:Pattern",
+        "name": "PascalCase",
+        "regex": "^[A-Z][a-zA-Z0-9]*$",
+        "description": "Starts with uppercase letter, followed by letters and numbers",
+        "examples": {
+          "valid": [
+            "UserService",
+            "DataRepository",
+            "IAuthProvider",
+            "ApiClient",
+            "ErrorHandler"
+          ],
+          "invalid": [
+            "userService",
+            "data_repository",
+            "iAuthProvider",
+            "apiClient",
+            "error-handler"
+          ]
+        }
+      },
+      "appliesTo": {
+        "identifierTypes": [
+          "class",
+          "interface",
+          "type",
+          "enum"
+        ],
+        "fileTypes": [
+          ".js",
+          ".ts",
+          ".jsx",
+          ".tsx"
+        ],
+        "excludePatterns": [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**"
+        ]
+      },
+      "violation": {
+        "message": "{{identifierType}} '{{identifierName}}' should use PascalCase",
+        "suggestion": "Rename to: {{suggestedName}}",
+        "autoFixable": false
+      }
+    }
+  ],
+  "configuration": {
+    "@type": "cs:Configuration",
+    "defaultSeverity": "warning",
+    "severityLevels": {
+      "error": {
+        "description": "Critical violations that must be fixed",
+        "exitCode": 1
+      },
+      "warning": {
+        "description": "Important violations that should be fixed",
+        "exitCode": 0
+      },
+      "info": {
+        "description": "Suggestions for improvement",
+        "exitCode": 0
+      }
+    },
+    "options": {
+      "enableFileNaming": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable file naming convention checks"
+      },
+      "enableCodeIdentifiers": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable code identifier naming convention checks"
+      },
+      "strictMode": {
+        "type": "boolean",
+        "default": false,
+        "description": "Treat all warnings as errors"
+      },
+      "excludePatterns": {
+        "type": "array",
+        "default": [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**",
+          "**/*.min.js",
+          "**/*.bundle.js"
+        ],
+        "description": "Glob patterns for files to exclude from checking"
+      },
+      "customRules": {
+        "type": "object",
+        "default": {},
+        "description": "Custom naming convention rules to override defaults"
+      }
+    }
+  },
+  "input": {
+    "@type": "cs:InputSchema",
+    "description": "Input format for the naming convention check agent",
+    "properties": {
+      "files": {
+        "type": "array",
+        "description": "List of files to check",
+        "items": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "File path relative to project root"
+            },
+            "content": {
+              "type": "string",
+              "description": "File content for code identifier analysis"
+            }
+          },
+          "required": ["path"]
+        }
+      },
+      "config": {
+        "type": "object",
+        "description": "Configuration overrides for this check",
+        "properties": {
+          "rules": {
+            "type": "object",
+            "description": "Rule-specific configuration"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["error", "warning", "info"],
+            "description": "Override default severity level"
+          }
+        }
+      }
+    },
+    "required": ["files"]
+  },
+  "output": {
+    "@type": "cs:OutputSchema",
+    "description": "Output format for naming convention violations",
+    "properties": {
+      "summary": {
+        "type": "object",
+        "properties": {
+          "totalFiles": {
+            "type": "integer",
+            "description": "Total number of files checked"
+          },
+          "filesWithViolations": {
+            "type": "integer",
+            "description": "Number of files with violations"
+          },
+          "totalViolations": {
+            "type": "integer",
+            "description": "Total number of violations found"
+          },
+          "violationsBySeverity": {
+            "type": "object",
+            "properties": {
+              "error": {"type": "integer"},
+              "warning": {"type": "integer"},
+              "info": {"type": "integer"}
+            }
+          }
+        }
+      },
+      "violations": {
+        "type": "array",
+        "description": "List of naming convention violations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "File path where violation was found"
+            },
+            "rule": {
+              "type": "string",
+              "description": "Rule ID that was violated"
+            },
+            "severity": {
+              "type": "string",
+              "enum": ["error", "warning", "info"]
+            },
+            "message": {
+              "type": "string",
+              "description": "Human-readable violation message"
+            },
+            "location": {
+              "type": "object",
+              "properties": {
+                "line": {"type": "integer"},
+                "column": {"type": "integer"},
+                "endLine": {"type": "integer"},
+                "endColumn": {"type": "integer"}
+              },
+              "description": "Location in file (for code identifiers)"
+            },
+            "currentName": {
+              "type": "string",
+              "description": "Current name that violates the convention"
+            },
+            "suggestedName": {
+              "type": "string",
+              "description": "Suggested name following the convention"
+            },
+            "category": {
+              "type": "string",
+              "enum": ["file-naming", "code-identifier"],
+              "description": "Category of the violation"
+            }
+          },
+          "required": ["file", "rule", "severity", "message", "currentName"]
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "@type": "cs:Example",
+      "name": "File Naming Violations",
+      "description": "Example of file naming convention violations",
+      "input": {
+        "files": [
+          {"path": "src/UserService.js"},
+          {"path": "src/api_client.ts"},
+          {"path": "src/components/userProfile.jsx"}
+        ]
+      },
+      "output": {
+        "summary": {
+          "totalFiles": 3,
+          "filesWithViolations": 3,
+          "totalViolations": 3,
+          "violationsBySeverity": {
+            "error": 3,
+            "warning": 0,
+            "info": 0
+          }
+        },
+        "violations": [
+          {
+            "file": "src/UserService.js",
+            "rule": "rule:kebab-case-files",
+            "severity": "error",
+            "message": "File name 'UserService.js' should use kebab-case (lowercase with hyphens)",
+            "currentName": "UserService.js",
+            "suggestedName": "user-service.js",
+            "category": "file-naming"
+          },
+          {
+            "file": "src/api_client.ts",
+            "rule": "rule:kebab-case-files",
+            "severity": "error",
+            "message": "File name 'api_client.ts' should use kebab-case (lowercase with hyphens)",
+            "currentName": "api_client.ts",
+            "suggestedName": "api-client.ts",
+            "category": "file-naming"
+          },
+          {
+            "file": "src/components/userProfile.jsx",
+            "rule": "rule:pascal-case-components",
+            "severity": "error",
+            "message": "Component file 'userProfile.jsx' should use PascalCase",
+            "currentName": "userProfile.jsx",
+            "suggestedName": "UserProfile.jsx",
+            "category": "file-naming"
+          }
+        ]
+      }
+    },
+    {
+      "@type": "cs:Example",
+      "name": "Code Identifier Violations",
+      "description": "Example of code identifier naming convention violations",
+      "input": {
+        "files": [
+          {
+            "path": "src/config.js",
+            "content": "const api_key = 'secret';\nconst maxRetryCount = 5;\nfunction GetUserData() {}"
+          }
+        ]
+      },
+      "output": {
+        "summary": {
+          "totalFiles": 1,
+          "filesWithViolations": 1,
+          "totalViolations": 3,
+          "violationsBySeverity": {
+            "error": 1,
+            "warning": 2,
+            "info": 0
+          }
+        },
+        "violations": [
+          {
+            "file": "src/config.js",
+            "rule": "rule:screaming-snake-case-constants",
+            "severity": "warning",
+            "message": "Constant 'api_key' should use SCREAMING_SNAKE_CASE",
+            "location": {"line": 1, "column": 7, "endLine": 1, "endColumn": 14},
+            "currentName": "api_key",
+            "suggestedName": "API_KEY",
+            "category": "code-identifier"
+          },
+          {
+            "file": "src/config.js",
+            "rule": "rule:screaming-snake-case-constants",
+            "severity": "warning",
+            "message": "Constant 'maxRetryCount' should use SCREAMING_SNAKE_CASE",
+            "location": {"line": 2, "column": 7, "endLine": 2, "endColumn": 20},
+            "currentName": "maxRetryCount",
+            "suggestedName": "MAX_RETRY_COUNT",
+            "category": "code-identifier"
+          },
+          {
+            "file": "src/config.js",
+            "rule": "rule:camel-case-variables",
+            "severity": "warning",
+            "message": "function 'GetUserData' should use camelCase",
+            "location": {"line": 3, "column": 10, "endLine": 3, "endColumn": 21},
+            "currentName": "GetUserData",
+            "suggestedName": "getUserData",
+            "category": "code-identifier"
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "tags": [
+      "naming-conventions",
+      "code-quality",
+      "linting",
+      "style-guide",
+      "best-practices"
+    ],
+    "documentation": "https://contextstudio.ai/docs/agents/naming-convention-checker",
+    "repository": "https://github.com/contextstudio/agents/naming-convention-checker"
+  }
+}

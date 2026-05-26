@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "lf-complaincereporterapp": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "uvx",
+        "mcp-proxy",
+        "--transport",
+        "streamablehttp",
+        "--headers",
+        "x-api-key",
+        "<YOUR_API_KEY>",
+        "https://langflow.servicesessentials.ibm.com/api/v1/mcp/project/f663a6b9-c7d5-4cad-9b6b-4fca66ec3092/streamable"
+      ]
+    }
+  }
+}

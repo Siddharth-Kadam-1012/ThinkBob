@@ -1,0 +1,112 @@
+{
+  "rules": [
+    {
+      "id": "rule:kebab-case-files",
+      "name": "Kebab Case for Regular Files",
+      "category": "file-naming",
+      "severity": "error",
+      "pattern": {
+        "name": "kebab-case",
+        "regex": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "description": "Lowercase letters and numbers separated by hyphens"
+      },
+      "appliesTo": {
+        "fileTypes": [".js", ".ts", ".mjs", ".cjs"],
+        "excludePatterns": [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**",
+          "**/*.config.js",
+          "**/*.config.ts"
+        ],
+        "conditions": ["not-component"]
+      },
+      "examples": {
+        "valid": ["user-service.js", "api-client.ts", "data-utils.js"],
+        "invalid": ["UserService.js", "api_client.ts", "dataUtils.js"]
+      }
+    },
+    {
+      "id": "rule:pascal-case-components",
+      "name": "PascalCase for React/Vue Components",
+      "category": "file-naming",
+      "severity": "error",
+      "pattern": {
+        "name": "PascalCase",
+        "regex": "^[A-Z][a-zA-Z0-9]*$",
+        "description": "Starts with uppercase letter, followed by letters and numbers"
+      },
+      "appliesTo": {
+        "fileTypes": [".jsx", ".tsx", ".vue"],
+        "excludePatterns": ["**/node_modules/**", "**/dist/**", "**/build/**"],
+        "conditions": ["is-component"]
+      },
+      "examples": {
+        "valid": ["UserProfile.jsx", "DataTable.tsx", "NavigationBar.vue"],
+        "invalid": ["userProfile.jsx", "data-table.tsx", "navigation_bar.vue"]
+      }
+    },
+    {
+      "id": "rule:screaming-snake-case-constants",
+      "name": "SCREAMING_SNAKE_CASE for Constants",
+      "category": "code-identifier",
+      "severity": "warning",
+      "pattern": {
+        "name": "SCREAMING_SNAKE_CASE",
+        "regex": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$",
+        "description": "Uppercase letters and numbers separated by underscores"
+      },
+      "appliesTo": {
+        "identifierTypes": ["const", "constant", "enum-member"],
+        "fileTypes": [".js", ".ts", ".jsx", ".tsx"],
+        "excludePatterns": ["**/node_modules/**", "**/dist/**", "**/build/**"],
+        "conditions": ["is-constant", "primitive-or-frozen"]
+      },
+      "examples": {
+        "valid": ["API_KEY", "MAX_RETRY_COUNT", "DEFAULT_TIMEOUT"],
+        "invalid": ["apiKey", "maxRetryCount", "default-timeout"]
+      }
+    },
+    {
+      "id": "rule:camel-case-variables",
+      "name": "camelCase for Variables and Functions",
+      "category": "code-identifier",
+      "severity": "warning",
+      "pattern": {
+        "name": "camelCase",
+        "regex": "^[a-z][a-zA-Z0-9]*$",
+        "description": "Starts with lowercase letter, followed by letters and numbers"
+      },
+      "appliesTo": {
+        "identifierTypes": ["variable", "function", "method", "parameter"],
+        "fileTypes": [".js", ".ts", ".jsx", ".tsx"],
+        "excludePatterns": ["**/node_modules/**", "**/dist/**", "**/build/**"],
+        "conditions": ["not-constant"]
+      },
+      "examples": {
+        "valid": ["userName", "getUserData", "isValid", "handleClick"],
+        "invalid": ["UserName", "get_user_data", "is-valid", "HandleClick"]
+      }
+    },
+    {
+      "id": "rule:pascal-case-classes",
+      "name": "PascalCase for Classes and Interfaces",
+      "category": "code-identifier",
+      "severity": "error",
+      "pattern": {
+        "name": "PascalCase",
+        "regex": "^[A-Z][a-zA-Z0-9]*$",
+        "description": "Starts with uppercase letter, followed by letters and numbers"
+      },
+      "appliesTo": {
+        "identifierTypes": ["class", "interface", "type", "enum"],
+        "fileTypes": [".js", ".ts", ".jsx", ".tsx"],
+        "excludePatterns": ["**/node_modules/**", "**/dist/**", "**/build/**"]
+      },
+      "examples": {
+        "valid": ["UserService", "DataRepository", "IAuthProvider"],
+        "invalid": ["userService", "data_repository", "iAuthProvider"]
+      }
+    }
+  ]
+}

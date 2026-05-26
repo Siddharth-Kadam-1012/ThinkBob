@@ -1,0 +1,746 @@
+{
+  "@context": {
+    "sec": "https://ontology.security.org/security#",
+    "schema": "http://schema.org/",
+    "id": "@id",
+    "type": "@type",
+    "name": "schema:name",
+    "description": "schema:description",
+    "attributes": "sec:attributes",
+    "identityKey": "sec:identityKey",
+    "humanRef": "sec:humanRef",
+    "invariant": "sec:invariant",
+    "hasState": { "@id": "sec:hasState", "@type": "@id" },
+    "initialState": { "@id": "sec:initialState", "@type": "@id" },
+    "terminalStates": { "@id": "sec:terminalStates", "@type": "@id" },
+    "relatesTo": { "@id": "sec:relatesTo", "@type": "@id" },
+    "emitsEvent": { "@id": "sec:emitsEvent", "@type": "@id" },
+    "from": { "@id": "sec:from", "@type": "@id" },
+    "to": { "@id": "sec:to", "@type": "@id" },
+    "via": { "@id": "sec:via", "@type": "@id" },
+    "precondition": "sec:precondition",
+    "postcondition": "sec:postcondition",
+    "Entity": "sec:Entity",
+    "Operation": "sec:Operation",
+    "State": "sec:State"
+  },
+  "@graph": [
+    {
+      "id": "sec:CodeReview",
+      "type": "Entity",
+      "name": "CodeReview",
+      "description": "A structured review of source code submitted for compliance and security analysis by the Agent, evaluated against OWASP and PII rules.",
+      "identityKey": "codeReviewId: UUID",
+      "humanRef": "CR-REF",
+      "attributes": {
+        "codeReviewId": "string",
+        "repositoryUrl": "string",
+        "branchName": "string",
+        "commitHash": "string",
+        "language": "string",
+        "submittedAt": "datetime",
+        "reviewedAt": "datetime|null",
+        "overallRiskLevel": "LOW|MEDIUM|HIGH|CRITICAL",
+        "status": "PENDING|IN_REVIEW|COMPLETED|REJECTED"
+      },
+      "invariant": [
+        "A CodeReview must reference a valid repository URL and commit hash.",
+        "A CodeReview must be associated with at least one ComplianceRule before analysis begins.",
+        "Overall risk level must be computed from aggregated findings."
+      ],
+      "hasState": [
+        "sec:ReviewPending",
+        "sec:ReviewInProgress",
+        "sec:ReviewCompleted",
+        "sec:ReviewRejected"
+      ],
+      "initialState": "sec:ReviewPending",
+      "terminalStates": [
+        "sec:ReviewCompleted",
+        "sec:ReviewRejected"
+      ],
+      "relatesTo": [
+        "sec:ComplianceReport",
+        "sec:SecurityFinding",
+        "sec:PIIFinding",
+        "sec:OWASPRule",
+        "sec:PIIComplianceRule",
+        "sec:Agent"
+      ],
+      "emitsEvent": [
+        "sec:ReviewCompleted",
+        "sec:ReviewRejected"
+      ]
+    },
+    {
+      "id": "sec:ComplianceReport",
+      "type": "Entity",
+      "name": "ComplianceReport",
+      "description": "A generated report produced by the Agent summarising all security and PII compliance findings from a completed code review.",
+      "identityKey": "reportId: UUID",
+      "humanRef": "RPT-REF",
+      "attributes": {
+        "reportId": "string",
+        "generatedAt": "datetime",
+        "totalFindings": "number",
+        "criticalCount": "number",
+        "highCount": "number",
+        "mediumCount": "number",
+        "lowCount": "number",
+        "owaspViolationCount": "number",
+        "piiViolationCount": "number",
+        "passedChecks": "number",
+        "reportFormat": "PDF|JSON|HTML",
+        "status": "DRAFT|FINALIZED|ARCHIVED"
+      },
+      "invariant": [
+        "A ComplianceReport must be linked to exactly one CodeReview.",
+        "A finalized report cannot be modified.",
+        "Total findings must equal the sum of all severity counts."
+      ],
+      "hasState": [
+        "sec:ReportDraft",
+        "sec:ReportFinalized",
+        "sec:ReportArchived"
+      ],
+      "initialState": "sec:ReportDraft",
+      "terminalStates": [
+        "sec:ReportFinalized",
+        "sec:ReportArchived"
+      ],
+      "relatesTo": [
+        "sec:CodeReview",
+        "sec:SecurityFinding",
+        "sec:PIIFinding",
+        "sec:Agent"
+      ],
+      "emitsEvent": [
+        "sec:ReportFinalized"
+      ]
+    },
+    {
+      "id": "sec:OWASPRule",
+      "type": "Entity",
+      "name": "OWASPRule",
+      "description": "A specific OWASP Top 10 or OWASP ASVS guideline loaded into Context Studio as domain context for the Agent to use during code review analysis.",
+      "identityKey": "owaspRuleId: UUID",
+      "humanRef": "OWASP-REF",
+      "attributes": {
+        "owaspRuleId": "string",
+        "owaspCategory": "string",
+        "owaspCode": "string",
+        "title": "string",
+        "severity": "LOW|MEDIUM|HIGH|CRITICAL",
+        "cweReference": "string|null",
+        "description": "string",
+        "remediationGuidance": "string",
+        "applicableLanguages": "string",
+        "version": "string",
+        "isActive": "boolean"
+      },
+      "invariant": [
+        "An OWASPRule must have a valid OWASP category code.",
+        "Remediation guidance must be non-empty for active rules.",
+        "CWE reference must follow the CWE-XXXX format if provided."
+      ],
+      "hasState": [
+        "sec:RuleActive",
+        "sec:RuleDeprecated"
+      ],
+      "initialState": "sec:RuleActive",
+      "terminalStates": [
+        "sec:RuleDeprecated"
+      ],
+      "relatesTo": [
+        "sec:SecurityFinding",
+        "sec:CodeReview"
+      ],
+      "emitsEvent": []
+    },
+    {
+      "id": "sec:PIIComplianceRule",
+      "type": "Entity",
+      "name": "PIIComplianceRule",
+      "description": "A PII compliance policy rule defining what constitutes a PII violation in code, including patterns for detecting hardcoded PII, unencrypted storage, and improper data handling.",
+      "identityKey": "piiRuleId: UUID",
+      "humanRef": "PII-REF",
+      "attributes": {
+        "piiRuleId": "string",
+        "regulatoryFramework": "GDPR|CCPA|HIPAA|PCI-DSS|GENERAL",
+        "ruleCode": "string",
+        "title": "string",
+        "severity": "LOW|MEDIUM|HIGH|CRITICAL",
+        "piiCategory": "NAME|EMAIL|SSN|CREDIT_CARD|HEALTH|BIOMETRIC|LOCATION|OTHER",
+        "detectionPattern": "string|null",
+        "remediationGuidance": "string",
+        "isActive": "boolean"
+      },
+      "invariant": [
+        "A PIIComplianceRule must specify a regulatory framework.",
+        "PII category must be a recognised classification.",
+        "Remediation guidance must be non-empty for active rules."
+      ],
+      "hasState": [
+        "sec:RuleActive",
+        "sec:RuleDeprecated"
+      ],
+      "initialState": "sec:RuleActive",
+      "terminalStates": [
+        "sec:RuleDeprecated"
+      ],
+      "relatesTo": [
+        "sec:PIIFinding",
+        "sec:CodeReview"
+      ],
+      "emitsEvent": []
+    },
+    {
+      "id": "sec:SecurityFinding",
+      "type": "Entity",
+      "name": "SecurityFinding",
+      "description": "A specific OWASP security violation or vulnerability identified by the Agent in a code review, mapped to an OWASP rule and a code location.",
+      "identityKey": "findingId: UUID",
+      "humanRef": "SF-REF",
+      "attributes": {
+        "findingId": "string",
+        "filePath": "string",
+        "lineNumber": "number",
+        "codeSnippet": "string",
+        "severity": "LOW|MEDIUM|HIGH|CRITICAL",
+        "owaspCategory": "string",
+        "cweReference": "string|null",
+        "description": "string",
+        "remediationSuggestion": "string",
+        "confidence": "LOW|MEDIUM|HIGH",
+        "status": "OPEN|ACKNOWLEDGED|RESOLVED|FALSE_POSITIVE"
+      },
+      "invariant": [
+        "A SecurityFinding must reference a valid OWASPRule.",
+        "A SecurityFinding must be linked to exactly one CodeReview.",
+        "File path and line number must be specified."
+      ],
+      "hasState": [
+        "sec:FindingOpen",
+        "sec:FindingAcknowledged",
+        "sec:FindingResolved",
+        "sec:FindingFalsePositive"
+      ],
+      "initialState": "sec:FindingOpen",
+      "terminalStates": [
+        "sec:FindingResolved",
+        "sec:FindingFalsePositive"
+      ],
+      "relatesTo": [
+        "sec:OWASPRule",
+        "sec:CodeReview",
+        "sec:ComplianceReport"
+      ],
+      "emitsEvent": [
+        "sec:FindingResolved"
+      ]
+    },
+    {
+      "id": "sec:PIIFinding",
+      "type": "Entity",
+      "name": "PIIFinding",
+      "description": "A PII compliance violation identified by the Agent in a code review, such as hardcoded personal data, unmasked PII fields, or improper logging of sensitive information.",
+      "identityKey": "piiFindingId: UUID",
+      "humanRef": "PF-REF",
+      "attributes": {
+        "piiFindingId": "string",
+        "filePath": "string",
+        "lineNumber": "number",
+        "codeSnippet": "string",
+        "piiCategory": "NAME|EMAIL|SSN|CREDIT_CARD|HEALTH|BIOMETRIC|LOCATION|OTHER",
+        "severity": "LOW|MEDIUM|HIGH|CRITICAL",
+        "regulatoryFramework": "GDPR|CCPA|HIPAA|PCI-DSS|GENERAL",
+        "description": "string",
+        "remediationSuggestion": "string",
+        "confidence": "LOW|MEDIUM|HIGH",
+        "status": "OPEN|ACKNOWLEDGED|RESOLVED|FALSE_POSITIVE"
+      },
+      "invariant": [
+        "A PIIFinding must reference a valid PIIComplianceRule.",
+        "A PIIFinding must be linked to exactly one CodeReview.",
+        "PII category must be specified."
+      ],
+      "hasState": [
+        "sec:FindingOpen",
+        "sec:FindingAcknowledged",
+        "sec:FindingResolved",
+        "sec:FindingFalsePositive"
+      ],
+      "initialState": "sec:FindingOpen",
+      "terminalStates": [
+        "sec:FindingResolved",
+        "sec:FindingFalsePositive"
+      ],
+      "relatesTo": [
+        "sec:PIIComplianceRule",
+        "sec:CodeReview",
+        "sec:ComplianceReport"
+      ],
+      "emitsEvent": [
+        "sec:FindingResolved"
+      ]
+    },
+    {
+      "id": "sec:Agent",
+      "type": "Entity",
+      "name": "Agent",
+      "description": "The AI Agent that retrieves context from Context Studio, performs automated code review analysis, and generates compliance reports based on OWASP and PII rules.",
+      "identityKey": "agentId: UUID",
+      "humanRef": "AGENT-REF",
+      "attributes": {
+        "agentId": "string",
+        "agentName": "string",
+        "modelVersion": "string",
+        "contextStudioWorkspaceId": "string",
+        "supportedLanguages": "string",
+        "owaspRulesetVersion": "string",
+        "piiRulesetVersion": "string",
+        "lastActiveAt": "datetime",
+        "status": "IDLE|RUNNING|PAUSED|ERROR"
+      },
+      "invariant": [
+        "An Agent must be linked to a valid Context Studio workspace.",
+        "An Agent must load at least one OWASPRule and one PIIComplianceRule before performing analysis.",
+        "An Agent must produce a ComplianceReport for every completed CodeReview."
+      ],
+      "hasState": [
+        "sec:AgentIdle",
+        "sec:AgentRunning",
+        "sec:AgentError"
+      ],
+      "initialState": "sec:AgentIdle",
+      "terminalStates": [
+        "sec:AgentError"
+      ],
+      "relatesTo": [
+        "sec:CodeReview",
+        "sec:ComplianceReport",
+        "sec:ContextPackage"
+      ],
+      "emitsEvent": [
+        "sec:ReviewCompleted",
+        "sec:ReportFinalized"
+      ]
+    },
+    {
+      "id": "sec:ContextPackage",
+      "type": "Entity",
+      "name": "ContextPackage",
+      "description": "A versioned bundle of domain knowledge stored in Context Studio, containing OWASP guidelines and PII compliance rules that are injected into the Agent during code review sessions.",
+      "identityKey": "contextPackageId: UUID",
+      "humanRef": "CTX-REF",
+      "attributes": {
+        "contextPackageId": "string",
+        "packageName": "string",
+        "version": "string",
+        "owaspRuleCount": "number",
+        "piiRuleCount": "number",
+        "createdAt": "date",
+        "updatedAt": "date",
+        "isActive": "boolean",
+        "status": "DRAFT|PUBLISHED|ARCHIVED"
+      },
+      "invariant": [
+        "A ContextPackage must contain at least one OWASPRule and one PIIComplianceRule.",
+        "Only a published ContextPackage can be loaded by an Agent.",
+        "Version must follow semantic versioning format."
+      ],
+      "hasState": [
+        "sec:PackageDraft",
+        "sec:PackagePublished",
+        "sec:PackageArchived"
+      ],
+      "initialState": "sec:PackageDraft",
+      "terminalStates": [
+        "sec:PackageArchived"
+      ],
+      "relatesTo": [
+        "sec:OWASPRule",
+        "sec:PIIComplianceRule",
+        "sec:Agent"
+      ],
+      "emitsEvent": [
+        "sec:PackagePublished"
+      ]
+    },
+    {
+      "id": "sec:RemediationTask",
+      "type": "Entity",
+      "name": "RemediationTask",
+      "description": "A tracked remediation action assigned to a developer to resolve an open SecurityFinding or PIIFinding identified during a code review.",
+      "identityKey": "taskId: UUID",
+      "humanRef": "REM-REF",
+      "attributes": {
+        "taskId": "string",
+        "assignedTo": "string",
+        "priority": "LOW|MEDIUM|HIGH|CRITICAL",
+        "dueDate": "date",
+        "resolutionNote": "string|null",
+        "createdAt": "datetime",
+        "resolvedAt": "datetime|null",
+        "status": "OPEN|IN_PROGRESS|RESOLVED|WAIVED"
+      },
+      "invariant": [
+        "A RemediationTask must be linked to at least one SecurityFinding or PIIFinding.",
+        "A resolved RemediationTask must include a resolution note.",
+        "Priority must match or exceed the severity of the linked finding."
+      ],
+      "hasState": [
+        "sec:TaskOpen",
+        "sec:TaskInProgress",
+        "sec:TaskResolved",
+        "sec:TaskWaived"
+      ],
+      "initialState": "sec:TaskOpen",
+      "terminalStates": [
+        "sec:TaskResolved",
+        "sec:TaskWaived"
+      ],
+      "relatesTo": [
+        "sec:SecurityFinding",
+        "sec:PIIFinding",
+        "sec:ComplianceReport"
+      ],
+      "emitsEvent": [
+        "sec:TaskResolved"
+      ]
+    },
+    {
+      "id": "sec:ReviewPending",
+      "type": "State",
+      "name": "ReviewPending",
+      "description": "The code review has been submitted and is queued for analysis by the Agent. No findings have been generated yet."
+    },
+    {
+      "id": "sec:ReviewInProgress",
+      "type": "State",
+      "name": "ReviewInProgress",
+      "description": "The Agent is actively analysing the code against loaded OWASP and PII compliance rules."
+    },
+    {
+      "id": "sec:ReviewCompleted",
+      "type": "State",
+      "name": "ReviewCompleted",
+      "description": "The Agent has finished the code review. All findings have been recorded and a compliance report has been generated."
+    },
+    {
+      "id": "sec:ReviewRejected",
+      "type": "State",
+      "name": "ReviewRejected",
+      "description": "The code review was rejected due to incomplete submission data, unsupported language, or Agent error."
+    },
+    {
+      "id": "sec:ReportDraft",
+      "type": "State",
+      "name": "ReportDraft",
+      "description": "The compliance report has been generated by the Agent and is pending final validation before distribution."
+    },
+    {
+      "id": "sec:ReportFinalized",
+      "type": "State",
+      "name": "ReportFinalized",
+      "description": "The compliance report has been reviewed, validated, and finalized. It is ready for stakeholder distribution."
+    },
+    {
+      "id": "sec:ReportArchived",
+      "type": "State",
+      "name": "ReportArchived",
+      "description": "The compliance report has been archived for historical record-keeping and audit trail purposes."
+    },
+    {
+      "id": "sec:FindingOpen",
+      "type": "State",
+      "name": "FindingOpen",
+      "description": "A security or PII finding has been identified and is awaiting acknowledgement or remediation."
+    },
+    {
+      "id": "sec:FindingAcknowledged",
+      "type": "State",
+      "name": "FindingAcknowledged",
+      "description": "A developer or team has acknowledged the finding and a remediation task is in progress."
+    },
+    {
+      "id": "sec:FindingResolved",
+      "type": "State",
+      "name": "FindingResolved",
+      "description": "The finding has been remediated and verified. The associated code no longer contains the violation."
+    },
+    {
+      "id": "sec:FindingFalsePositive",
+      "type": "State",
+      "name": "FindingFalsePositive",
+      "description": "The finding has been reviewed and determined to be a false positive. No remediation action is required."
+    },
+    {
+      "id": "sec:RuleActive",
+      "type": "State",
+      "name": "RuleActive",
+      "description": "The compliance rule is active and will be applied by the Agent during code review analysis."
+    },
+    {
+      "id": "sec:RuleDeprecated",
+      "type": "State",
+      "name": "RuleDeprecated",
+      "description": "The compliance rule has been deprecated and will no longer be used in new code reviews."
+    },
+    {
+      "id": "sec:AgentIdle",
+      "type": "State",
+      "name": "AgentIdle",
+      "description": "The Agent is available and waiting for a new code review request."
+    },
+    {
+      "id": "sec:AgentRunning",
+      "type": "State",
+      "name": "AgentRunning",
+      "description": "The Agent is actively processing a code review, applying context rules and generating findings."
+    },
+    {
+      "id": "sec:AgentError",
+      "type": "State",
+      "name": "AgentError",
+      "description": "The Agent encountered a critical error during analysis and requires intervention before resuming."
+    },
+    {
+      "id": "sec:PackageDraft",
+      "type": "State",
+      "name": "PackageDraft",
+      "description": "The context package is being assembled and is not yet available for Agent use."
+    },
+    {
+      "id": "sec:PackagePublished",
+      "type": "State",
+      "name": "PackagePublished",
+      "description": "The context package has been published and is available for Agent loading during code review sessions."
+    },
+    {
+      "id": "sec:PackageArchived",
+      "type": "State",
+      "name": "PackageArchived",
+      "description": "The context package has been superseded by a newer version and archived."
+    },
+    {
+      "id": "sec:TaskOpen",
+      "type": "State",
+      "name": "TaskOpen",
+      "description": "The remediation task has been created and is awaiting developer assignment."
+    },
+    {
+      "id": "sec:TaskInProgress",
+      "type": "State",
+      "name": "TaskInProgress",
+      "description": "A developer is actively working on resolving the finding associated with this remediation task."
+    },
+    {
+      "id": "sec:TaskResolved",
+      "type": "State",
+      "name": "TaskResolved",
+      "description": "The remediation task has been completed and the associated finding has been verified as resolved."
+    },
+    {
+      "id": "sec:TaskWaived",
+      "type": "State",
+      "name": "TaskWaived",
+      "description": "The remediation task has been formally waived with documented justification and risk acceptance."
+    },
+    {
+      "id": "sec:SubmitCodeReview",
+      "type": "Operation",
+      "name": "SubmitCodeReview",
+      "description": "Submits source code for compliance analysis by the Agent. Validates repository reference and loads applicable context rules.",
+      "from": "sec:ReviewPending",
+      "to": "sec:ReviewInProgress",
+      "precondition": [
+        "Repository URL and commit hash must be valid and accessible.",
+        "At least one active ContextPackage must be published.",
+        "Agent must be in Idle state."
+      ],
+      "postcondition": [
+        "CodeReview status transitions to IN_REVIEW.",
+        "Agent state transitions to Running.",
+        "Context rules are loaded into the Agent session."
+      ]
+    },
+    {
+      "id": "sec:RunAgentAnalysis",
+      "type": "Operation",
+      "name": "RunAgentAnalysis",
+      "description": "Executes the Agent analysis pipeline against the submitted code, applying OWASP rules and PII compliance checks from the loaded ContextPackage.",
+      "from": "sec:ReviewInProgress",
+      "to": "sec:ReviewCompleted",
+      "precondition": [
+        "CodeReview must be in IN_REVIEW state.",
+        "Agent must have loaded a valid ContextPackage.",
+        "All OWASPRules and PIIComplianceRules in the package must be active."
+      ],
+      "postcondition": [
+        "SecurityFinding and PIIFinding records are created for each identified violation.",
+        "ComplianceReport is generated in DRAFT state.",
+        "Agent state transitions back to Idle.",
+        "CodeReview status transitions to COMPLETED."
+      ]
+    },
+    {
+      "id": "sec:FinalizeReport",
+      "type": "Operation",
+      "name": "FinalizeReport",
+      "description": "Validates and finalizes the compliance report generated by the Agent, making it ready for stakeholder distribution.",
+      "from": "sec:ReportDraft",
+      "to": "sec:ReportFinalized",
+      "precondition": [
+        "ComplianceReport must be in DRAFT state.",
+        "All critical SecurityFindings must be either acknowledged or resolved.",
+        "Report must reference a completed CodeReview."
+      ],
+      "postcondition": [
+        "ComplianceReport status transitions to FINALIZED.",
+        "Report is made available for download and distribution.",
+        "Stakeholder notification is triggered."
+      ]
+    },
+    {
+      "id": "sec:ArchiveReport",
+      "type": "Operation",
+      "name": "ArchiveReport",
+      "description": "Archives a finalized compliance report for long-term storage and audit trail retention.",
+      "from": "sec:ReportFinalized",
+      "to": "sec:ReportArchived",
+      "precondition": [
+        "ComplianceReport must be in FINALIZED state.",
+        "Retention period policy must be satisfied before archival."
+      ],
+      "postcondition": [
+        "ComplianceReport status transitions to ARCHIVED.",
+        "Report is moved to long-term audit storage."
+      ]
+    },
+    {
+      "id": "sec:AcknowledgeFinding",
+      "type": "Operation",
+      "name": "AcknowledgeFinding",
+      "description": "A developer or security lead acknowledges an open finding and commits to remediation, creating a RemediationTask.",
+      "from": "sec:FindingOpen",
+      "to": "sec:FindingAcknowledged",
+      "precondition": [
+        "Finding must be in OPEN state.",
+        "Acknowledging user must have developer or security lead role."
+      ],
+      "postcondition": [
+        "Finding status transitions to ACKNOWLEDGED.",
+        "A RemediationTask is created and linked to the finding.",
+        "Task priority is set based on finding severity."
+      ]
+    },
+    {
+      "id": "sec:ResolveFinding",
+      "type": "Operation",
+      "name": "ResolveFinding",
+      "description": "Marks a security or PII finding as resolved after the developer has applied the recommended remediation and the fix has been verified.",
+      "from": "sec:FindingAcknowledged",
+      "to": "sec:FindingResolved",
+      "precondition": [
+        "Finding must be in ACKNOWLEDGED state.",
+        "A RemediationTask must be linked and in RESOLVED state.",
+        "Fix must be verified through a subsequent code review or manual inspection."
+      ],
+      "postcondition": [
+        "Finding status transitions to RESOLVED.",
+        "ComplianceReport finding counts are updated.",
+        "RemediationTask is marked as complete."
+      ]
+    },
+    {
+      "id": "sec:MarkFalsePositive",
+      "type": "Operation",
+      "name": "MarkFalsePositive",
+      "description": "Marks a finding as a false positive after manual review confirms the Agent incorrectly flagged the code location.",
+      "from": "sec:FindingOpen",
+      "to": "sec:FindingFalsePositive",
+      "precondition": [
+        "Finding must be in OPEN state.",
+        "A security lead must provide documented justification for the false positive determination."
+      ],
+      "postcondition": [
+        "Finding status transitions to FALSE_POSITIVE.",
+        "False positive rate metric is updated for Agent model improvement.",
+        "ComplianceReport is updated to exclude the false positive from violation counts."
+      ]
+    },
+    {
+      "id": "sec:PublishContextPackage",
+      "type": "Operation",
+      "name": "PublishContextPackage",
+      "description": "Publishes a draft context package in Context Studio, making OWASP and PII rules available to the Agent for new code review sessions.",
+      "from": "sec:PackageDraft",
+      "to": "sec:PackagePublished",
+      "precondition": [
+        "ContextPackage must contain at least one active OWASPRule and one active PIIComplianceRule.",
+        "Package version must be unique and follow semantic versioning.",
+        "All rules in the package must be validated and active."
+      ],
+      "postcondition": [
+        "ContextPackage status transitions to PUBLISHED.",
+        "Package becomes available for Agent loading.",
+        "Previous published version is superseded."
+      ]
+    },
+    {
+      "id": "sec:DeprecateRule",
+      "type": "Operation",
+      "name": "DeprecateRule",
+      "description": "Deprecates an OWASP or PII compliance rule in Context Studio so it is no longer applied by the Agent in future code reviews.",
+      "from": "sec:RuleActive",
+      "to": "sec:RuleDeprecated",
+      "precondition": [
+        "Rule must be in ACTIVE state.",
+        "A replacement rule or updated guideline must be referenced.",
+        "No in-progress CodeReview may be actively using this rule."
+      ],
+      "postcondition": [
+        "Rule status transitions to DEPRECATED.",
+        "Rule is removed from all draft ContextPackages.",
+        "Agent will not apply this rule in future analysis runs."
+      ]
+    },
+    {
+      "id": "sec:WaiveRemediationTask",
+      "type": "Operation",
+      "name": "WaiveRemediationTask",
+      "description": "Formally waives a remediation task with documented risk acceptance, typically used for low-risk findings that cannot be immediately resolved.",
+      "from": "sec:TaskInProgress",
+      "to": "sec:TaskWaived",
+      "precondition": [
+        "RemediationTask must be in IN_PROGRESS state.",
+        "A risk acceptance document must be attached.",
+        "Waiver must be approved by a security lead or compliance officer."
+      ],
+      "postcondition": [
+        "RemediationTask status transitions to WAIVED.",
+        "Associated finding is flagged as waived in the ComplianceReport.",
+        "Waiver expiry date is set for periodic review."
+      ]
+    },
+    {
+      "id": "sec:RejectCodeReview",
+      "type": "Operation",
+      "name": "RejectCodeReview",
+      "description": "Rejects a code review that cannot be processed due to invalid submission data, unsupported language, or unrecoverable Agent error.",
+      "from": "sec:ReviewInProgress",
+      "to": "sec:ReviewRejected",
+      "precondition": [
+        "CodeReview must be in IN_REVIEW state.",
+        "A documented reason for rejection must be provided.",
+        "All retries must have been exhausted."
+      ],
+      "postcondition": [
+        "CodeReview status transitions to REJECTED.",
+        "Agent state transitions back to Idle.",
+        "Submitter is notified with rejection reason."
+      ]
+    }
+  ]
+}

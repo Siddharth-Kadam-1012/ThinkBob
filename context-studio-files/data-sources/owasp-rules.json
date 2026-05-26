@@ -1,0 +1,779 @@
+{
+  "owaspRuleset": {
+    "version": "2021",
+    "publishedAt": "2021-09-24",
+    "source": "https://owasp.org/Top10",
+    "totalRules": 30,
+    "maintainer": "OWASP Foundation",
+    "applicableTo": "Web Applications, APIs, Microservices",
+    "rules": [
+      {
+        "owaspRuleId": "OWASP-A01-2021",
+        "owaspCode": "A01:2021",
+        "owaspCategory": "Broken Access Control",
+        "title": "Broken Access Control",
+        "severity": "CRITICAL",
+        "cweReferences": [
+          "CWE-22",
+          "CWE-23",
+          "CWE-35",
+          "CWE-59",
+          "CWE-200",
+          "CWE-201",
+          "CWE-219",
+          "CWE-264",
+          "CWE-275",
+          "CWE-276",
+          "CWE-284",
+          "CWE-285",
+          "CWE-352",
+          "CWE-359",
+          "CWE-377",
+          "CWE-402",
+          "CWE-425",
+          "CWE-441",
+          "CWE-497",
+          "CWE-538",
+          "CWE-601",
+          "CWE-639",
+          "CWE-651",
+          "CWE-668",
+          "CWE-706",
+          "CWE-862",
+          "CWE-863",
+          "CWE-913",
+          "CWE-922",
+          "CWE-1275"
+        ],
+        "description": "Access control enforces policies such that users cannot act outside of their intended permissions. Failures in access control typically lead to unauthorized information disclosure, modification, or destruction of data, or performing business functions outside the user's limits.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A01-2021-001",
+            "title": "Insecure Direct Object Reference (IDOR)",
+            "description": "Application exposes internal implementation objects such as database keys or file paths directly to users without proper authorization checks.",
+            "detectionPatterns": [
+              "Endpoint accepts user-supplied ID without ownership validation",
+              "Direct database query using URL parameter without authorization check",
+              "File path constructed from user input without path traversal protection"
+            ],
+            "codeExamples": {
+              "vulnerable": "db.query(User).filter(User.id == user_id_from_request).first()",
+              "secure": "db.query(User).filter(User.id == user_id_from_request, User.owner == current_user.id).first()"
+            },
+            "remediationGuidance": "Always validate that the authenticated user has permission to access the requested resource. Never rely solely on the resource identifier to grant access.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A01-2021-002",
+            "title": "Missing Function Level Access Control",
+            "description": "Application does not enforce access controls on sensitive administrative or privileged endpoints, allowing unauthorized users to invoke them.",
+            "detectionPatterns": [
+              "Admin endpoint accessible without role check",
+              "Privileged operation missing authorization decorator or middleware",
+              "Role validation only performed on frontend"
+            ],
+            "codeExamples": {
+              "vulnerable": "@router.delete('/admin/users/{user_id}')\ndef delete_user(user_id: int, db: Session = Depends(get_db)):",
+              "secure": "@router.delete('/admin/users/{user_id}')\ndef delete_user(user_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_admin_role)):"
+            },
+            "remediationGuidance": "Apply authorization checks at every sensitive endpoint. Use role-based access control middleware consistently. Never rely on security through obscurity.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A01-2021-003",
+            "title": "Path Traversal",
+            "description": "Application allows user-supplied input to control file system paths, enabling attackers to access files outside the intended directory.",
+            "detectionPatterns": [
+              "File path constructed directly from user input",
+              "No sanitization of ../ sequences in file path parameters",
+              "os.path.join used with unvalidated user input"
+            ],
+            "codeExamples": {
+              "vulnerable": "file_path = os.path.join('/uploads/', user_input)",
+              "secure": "safe_path = os.path.realpath(os.path.join('/uploads/', user_input))\nif not safe_path.startswith('/uploads/'):\n    raise HTTPException(status_code=400)"
+            },
+            "remediationGuidance": "Validate and sanitize all file path inputs. Use realpath to resolve and validate paths are within the expected directory. Reject paths containing traversal sequences.",
+            "severity": "HIGH"
+          }
+        ],
+        "remediationGuidance": "Implement deny-by-default access control. Enforce record ownership in data layer queries. Log access control failures and alert on repeated failures. Invalidate stateful tokens after logout.",
+        "references": [
+          "https://owasp.org/Top10/A01_2021-Broken_Access_Control",
+          "https://cwe.mitre.org/data/definitions/284.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A02-2021",
+        "owaspCode": "A02:2021",
+        "owaspCategory": "Cryptographic Failures",
+        "title": "Cryptographic Failures",
+        "severity": "CRITICAL",
+        "cweReferences": [
+          "CWE-261",
+          "CWE-296",
+          "CWE-310",
+          "CWE-319",
+          "CWE-321",
+          "CWE-322",
+          "CWE-323",
+          "CWE-324",
+          "CWE-325",
+          "CWE-326",
+          "CWE-327",
+          "CWE-328",
+          "CWE-329",
+          "CWE-330",
+          "CWE-331",
+          "CWE-335",
+          "CWE-336",
+          "CWE-337",
+          "CWE-338",
+          "CWE-340",
+          "CWE-347",
+          "CWE-523",
+          "CWE-720",
+          "CWE-757",
+          "CWE-759",
+          "CWE-760",
+          "CWE-780",
+          "CWE-818",
+          "CWE-916"
+        ],
+        "description": "Failures related to cryptography which often leads to exposure of sensitive data. Previously known as Sensitive Data Exposure, the focus is on failures related to cryptography that often lead to sensitive data exposure.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A02-2021-001",
+            "title": "Use of Weak Hashing Algorithm",
+            "description": "Application uses cryptographically weak hashing algorithms such as MD5 or SHA-1 for sensitive data like passwords, tokens, or checksums.",
+            "detectionPatterns": [
+              "hashlib.md5 used for password hashing",
+              "hashlib.sha1 used for token generation",
+              "MD5 or SHA1 referenced in cryptographic context"
+            ],
+            "codeExamples": {
+              "vulnerable": "hashlib.md5(password.encode()).hexdigest()",
+              "secure": "import bcrypt\nbcrypt.hashpw(password.encode(), bcrypt.gensalt())"
+            },
+            "remediationGuidance": "Use bcrypt, scrypt, or argon2 for password hashing. Use SHA-256 or SHA-3 for checksums. Never use MD5 or SHA-1 for any security-sensitive operations.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A02-2021-002",
+            "title": "Hardcoded Cryptographic Key or Secret",
+            "description": "Application contains hardcoded cryptographic keys, JWT secrets, API keys, or passwords directly in source code.",
+            "detectionPatterns": [
+              "SECRET_KEY assigned a string literal",
+              "JWT secret defined as hardcoded string constant",
+              "API key or password hardcoded in source file"
+            ],
+            "codeExamples": {
+              "vulnerable": "SECRET_KEY = 'hardcoded_secret_123abc'",
+              "secure": "import os\nSECRET_KEY = os.environ.get('SECRET_KEY')"
+            },
+            "remediationGuidance": "Never hardcode secrets in source code. Use environment variables, secrets managers such as AWS Secrets Manager or HashiCorp Vault, and rotate secrets regularly.",
+            "severity": "CRITICAL"
+          },
+          {
+            "subRuleId": "OWASP-A02-2021-003",
+            "title": "Sensitive Data Transmitted Without Encryption",
+            "description": "Application transmits sensitive data over unencrypted channels such as plain HTTP instead of HTTPS.",
+            "detectionPatterns": [
+              "HTTP URL used for API calls containing PII",
+              "SSL verification disabled in HTTP client",
+              "verify=False in requests library call"
+            ],
+            "codeExamples": {
+              "vulnerable": "requests.get('http://api.internal/user/data', verify=False)",
+              "secure": "requests.get('https://api.internal/user/data', verify=True)"
+            },
+            "remediationGuidance": "Enforce HTTPS for all data transmission. Never disable SSL certificate verification. Use TLS 1.2 or higher. Redirect all HTTP traffic to HTTPS.",
+            "severity": "HIGH"
+          }
+        ],
+        "remediationGuidance": "Classify data processed by the application and apply appropriate protection. Do not store sensitive data unnecessarily. Ensure all sensitive data at rest is encrypted. Use strong cryptographic algorithms and key management.",
+        "references": [
+          "https://owasp.org/Top10/A02_2021-Cryptographic_Failures",
+          "https://cwe.mitre.org/data/definitions/327.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A03-2021",
+        "owaspCode": "A03:2021",
+        "owaspCategory": "Injection",
+        "title": "Injection",
+        "severity": "CRITICAL",
+        "cweReferences": [
+          "CWE-20",
+          "CWE-74",
+          "CWE-75",
+          "CWE-77",
+          "CWE-78",
+          "CWE-79",
+          "CWE-80",
+          "CWE-83",
+          "CWE-87",
+          "CWE-88",
+          "CWE-89",
+          "CWE-90",
+          "CWE-91",
+          "CWE-93",
+          "CWE-94",
+          "CWE-95",
+          "CWE-96",
+          "CWE-97",
+          "CWE-98",
+          "CWE-99",
+          "CWE-100",
+          "CWE-113",
+          "CWE-116",
+          "CWE-138",
+          "CWE-184",
+          "CWE-470",
+          "CWE-564",
+          "CWE-610",
+          "CWE-643",
+          "CWE-644",
+          "CWE-652",
+          "CWE-917"
+        ],
+        "description": "Injection flaws such as SQL, NoSQL, OS, and LDAP injection occur when untrusted data is sent to an interpreter as part of a command or query. The attacker's hostile data can trick the interpreter into executing unintended commands or accessing data without proper authorization.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A03-2021-001",
+            "title": "SQL Injection",
+            "description": "User-supplied input is incorporated directly into SQL queries without parameterization, allowing attackers to manipulate query logic.",
+            "detectionPatterns": [
+              "String concatenation used to build SQL query",
+              "f-string or format string used in raw SQL query",
+              "execute() called with user input directly"
+            ],
+            "codeExamples": {
+              "vulnerable": "db.execute(f\"SELECT * FROM users WHERE email = '{user_email}'\")",
+              "secure": "db.execute('SELECT * FROM users WHERE email = :email', {'email': user_email})"
+            },
+            "remediationGuidance": "Use parameterized queries or prepared statements. Use ORM query builders instead of raw SQL. Validate and sanitize all user inputs. Apply principle of least privilege to database accounts.",
+            "severity": "CRITICAL"
+          },
+          {
+            "subRuleId": "OWASP-A03-2021-002",
+            "title": "Cross-Site Scripting (XSS)",
+            "description": "Application includes unvalidated and unescaped user input in HTML output, allowing attackers to execute scripts in victim browsers.",
+            "detectionPatterns": [
+              "User input rendered directly into HTML template without escaping",
+              "innerHTML assigned with user-controlled data",
+              "dangerouslySetInnerHTML used in React with user data"
+            ],
+            "codeExamples": {
+              "vulnerable": "return HTMLResponse(f'<h1>Hello {user_input}</h1>')",
+              "secure": "from markupsafe import escape\nreturn HTMLResponse(f'<h1>Hello {escape(user_input)}</h1>')"
+            },
+            "remediationGuidance": "Escape all user-supplied data before rendering in HTML. Use a templating engine with automatic escaping. Implement Content Security Policy headers. Validate inputs on both client and server.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A03-2021-003",
+            "title": "OS Command Injection",
+            "description": "Application passes user-supplied data to system shell commands without sanitization, allowing attackers to execute arbitrary OS commands.",
+            "detectionPatterns": [
+              "subprocess.call or os.system used with user input",
+              "shell=True used with user-controlled input",
+              "eval or exec called with user-supplied string"
+            ],
+            "codeExamples": {
+              "vulnerable": "os.system(f'ping {user_input}')",
+              "secure": "import subprocess\nsubprocess.run(['ping', user_input], shell=False, check=True)"
+            },
+            "remediationGuidance": "Never pass user input to shell commands. Use subprocess with a list of arguments and shell=False. Validate and whitelist inputs. Avoid using shell interpreters entirely where possible.",
+            "severity": "CRITICAL"
+          }
+        ],
+        "remediationGuidance": "Use safe APIs that avoid interpreter use entirely. Perform positive server-side input validation. Use LIMIT and other SQL controls within queries to prevent mass disclosure of records in case of injection.",
+        "references": [
+          "https://owasp.org/Top10/A03_2021-Injection",
+          "https://cwe.mitre.org/data/definitions/89.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A04-2021",
+        "owaspCode": "A04:2021",
+        "owaspCategory": "Insecure Design",
+        "title": "Insecure Design",
+        "severity": "HIGH",
+        "cweReferences": [
+          "CWE-73",
+          "CWE-183",
+          "CWE-209",
+          "CWE-213",
+          "CWE-235",
+          "CWE-256",
+          "CWE-257",
+          "CWE-266",
+          "CWE-269",
+          "CWE-280",
+          "CWE-311",
+          "CWE-312",
+          "CWE-313",
+          "CWE-316",
+          "CWE-419",
+          "CWE-430",
+          "CWE-434",
+          "CWE-444",
+          "CWE-451",
+          "CWE-472",
+          "CWE-501",
+          "CWE-522",
+          "CWE-525",
+          "CWE-539",
+          "CWE-579",
+          "CWE-598",
+          "CWE-602",
+          "CWE-620",
+          "CWE-636",
+          "CWE-840",
+          "CWE-841",
+          "CWE-927",
+          "CWE-1021",
+          "CWE-1173"
+        ],
+        "description": "Insecure design is a broad category representing different weaknesses expressed as missing or ineffective control design. An insecure design cannot be fixed by a perfect implementation.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A04-2021-001",
+            "title": "Missing Rate Limiting on Sensitive Endpoints",
+            "description": "Sensitive endpoints such as login, password reset, or OTP verification lack rate limiting, allowing brute force or enumeration attacks.",
+            "detectionPatterns": [
+              "Login endpoint with no rate limit decorator or middleware",
+              "Password reset endpoint missing throttle control",
+              "OTP endpoint with no attempt counter"
+            ],
+            "codeExamples": {
+              "vulnerable": "@router.post('/auth/login')\ndef login(credentials: LoginSchema):",
+              "secure": "@router.post('/auth/login')\n@limiter.limit('5/minute')\ndef login(request: Request, credentials: LoginSchema):"
+            },
+            "remediationGuidance": "Apply rate limiting to all authentication and sensitive endpoints. Use exponential backoff and account lockout after repeated failures. Log and alert on suspicious patterns.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A04-2021-002",
+            "title": "Sensitive Data Exposure in Error Messages",
+            "description": "Application returns detailed internal error messages including stack traces, database errors, or system paths to end users.",
+            "detectionPatterns": [
+              "Exception details returned directly in HTTP response",
+              "Stack trace included in API error response body",
+              "Database error message exposed in response"
+            ],
+            "codeExamples": {
+              "vulnerable": "except Exception as e:\n    return JSONResponse({'error': str(e), 'trace': traceback.format_exc()})",
+              "secure": "except Exception as e:\n    logger.error(f'Internal error: {e}')\n    return JSONResponse({'error': 'An internal error occurred.'}, status_code=500)"
+            },
+            "remediationGuidance": "Return generic error messages to clients. Log full error details server-side only. Never expose stack traces, database errors, or internal system details in API responses.",
+            "severity": "MEDIUM"
+          }
+        ],
+        "remediationGuidance": "Establish and use a secure development lifecycle with security professionals. Use threat modeling for critical authentication, access control, and business logic. Integrate security design patterns into architecture from the start.",
+        "references": [
+          "https://owasp.org/Top10/A04_2021-Insecure_Design",
+          "https://cwe.mitre.org/data/definitions/209.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A05-2021",
+        "owaspCode": "A05:2021",
+        "owaspCategory": "Security Misconfiguration",
+        "title": "Security Misconfiguration",
+        "severity": "HIGH",
+        "cweReferences": [
+          "CWE-2",
+          "CWE-11",
+          "CWE-13",
+          "CWE-15",
+          "CWE-16",
+          "CWE-260",
+          "CWE-315",
+          "CWE-520",
+          "CWE-526",
+          "CWE-537",
+          "CWE-541",
+          "CWE-547",
+          "CWE-611",
+          "CWE-614",
+          "CWE-756",
+          "CWE-776",
+          "CWE-942",
+          "CWE-1021",
+          "CWE-1173"
+        ],
+        "description": "Security misconfiguration is the most commonly seen issue. This is commonly a result of insecure default configurations, incomplete or ad hoc configurations, open cloud storage, misconfigured HTTP headers, and verbose error messages containing sensitive information.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A05-2021-001",
+            "title": "Debug Mode Enabled in Production",
+            "description": "Application is deployed with debug mode enabled, exposing stack traces, internal configuration, and interactive debuggers to potential attackers.",
+            "detectionPatterns": [
+              "DEBUG = True in settings or config file",
+              "debug=True passed to app.run()",
+              "Flask or Django debug mode enabled"
+            ],
+            "codeExamples": {
+              "vulnerable": "app.run(debug=True, host='0.0.0.0')",
+              "secure": "app.run(debug=os.environ.get('DEBUG', 'false').lower() == 'true')"
+            },
+            "remediationGuidance": "Disable debug mode in all production deployments. Use environment-based configuration. Ensure error pages do not reveal system internals. Review all deployment configurations before release.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A05-2021-002",
+            "title": "Missing Security Headers",
+            "description": "Application HTTP responses are missing critical security headers such as Content-Security-Policy, X-Frame-Options, or Strict-Transport-Security.",
+            "detectionPatterns": [
+              "No Content-Security-Policy header set in middleware",
+              "X-Frame-Options header absent from responses",
+              "Strict-Transport-Security header not configured"
+            ],
+            "codeExamples": {
+              "vulnerable": "# No security headers middleware configured",
+              "secure": "from secure import Secure\nsecure_headers = Secure()\n\n@app.middleware('http')\nasync def set_secure_headers(request, call_next):\n    response = await call_next(request)\n    secure_headers.framework.fastapi(response)\n    return response"
+            },
+            "remediationGuidance": "Add security headers to all HTTP responses. Use a security headers library or middleware. Regularly audit headers using tools such as securityheaders.com. Include CSP, HSTS, X-Frame-Options, and X-Content-Type-Options.",
+            "severity": "MEDIUM"
+          }
+        ],
+        "remediationGuidance": "Implement a repeatable hardening process. Use minimal platforms without unnecessary features. Review and update configurations as part of the patch management process. Use automated scanning tools to detect misconfigurations.",
+        "references": [
+          "https://owasp.org/Top10/A05_2021-Security_Misconfiguration",
+          "https://cwe.mitre.org/data/definitions/16.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A06-2021",
+        "owaspCode": "A06:2021",
+        "owaspCategory": "Vulnerable and Outdated Components",
+        "title": "Vulnerable and Outdated Components",
+        "severity": "HIGH",
+        "cweReferences": [
+          "CWE-1104"
+        ],
+        "description": "Components such as libraries, frameworks, and other software modules run with the same privileges as the application. If a vulnerable component is exploited, such an attack can facilitate serious data loss or server takeover.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A06-2021-001",
+            "title": "Use of Dependency with Known CVE",
+            "description": "Application dependencies include packages with known published CVEs that have available patches or upgraded versions.",
+            "detectionPatterns": [
+              "Dependency version matches a known CVE in NVD or OSV database",
+              "requirements.txt or package.json contains pinned vulnerable version",
+              "No automated dependency scanning configured in CI pipeline"
+            ],
+            "codeExamples": {
+              "vulnerable": "python-jose==3.3.0  # CVE-2024-33664 - algorithm confusion vulnerability",
+              "secure": "python-jose==3.3.0  # Replaced by joserfc>=0.9.0 or authlib>=1.3.0"
+            },
+            "remediationGuidance": "Continuously inventory component versions and their dependencies. Monitor CVE databases and security advisories. Use automated tools such as Dependabot, Snyk, or Safety to detect vulnerable dependencies. Remove unused dependencies.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A06-2021-002",
+            "title": "Unpinned or Wildcard Dependency Versions",
+            "description": "Application dependencies are specified with wildcard or unpinned versions, allowing silent installation of potentially vulnerable or breaking package versions.",
+            "detectionPatterns": [
+              "Dependency version specified with >= without upper bound",
+              "requirements.txt entry with no version pin",
+              "package.json using ^ or * version ranges for security-sensitive packages"
+            ],
+            "codeExamples": {
+              "vulnerable": "cryptography>=3.0",
+              "secure": "cryptography==42.0.5"
+            },
+            "remediationGuidance": "Pin all dependency versions in production manifests. Use lock files such as requirements.lock or package-lock.json. Review and update pinned versions regularly with automated tooling.",
+            "severity": "MEDIUM"
+          }
+        ],
+        "remediationGuidance": "Remove unused dependencies, unnecessary features, and components. Continuously inventory the versions of both client-side and server-side components. Subscribe to security bulletins and apply patches in a timely manner.",
+        "references": [
+          "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components",
+          "https://cwe.mitre.org/data/definitions/1104.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A07-2021",
+        "owaspCode": "A07:2021",
+        "owaspCategory": "Identification and Authentication Failures",
+        "title": "Identification and Authentication Failures",
+        "severity": "CRITICAL",
+        "cweReferences": [
+          "CWE-255",
+          "CWE-259",
+          "CWE-287",
+          "CWE-288",
+          "CWE-290",
+          "CWE-294",
+          "CWE-295",
+          "CWE-297",
+          "CWE-300",
+          "CWE-302",
+          "CWE-304",
+          "CWE-306",
+          "CWE-307",
+          "CWE-346",
+          "CWE-384",
+          "CWE-521",
+          "CWE-613",
+          "CWE-620",
+          "CWE-640",
+          "CWE-798",
+          "CWE-940",
+          "CWE-1216"
+        ],
+        "description": "Confirmation of the user's identity, authentication, and session management is critical to protect against authentication-related attacks. There may be authentication weaknesses if the application permits automated attacks, weak passwords, or improper session management.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A07-2021-001",
+            "title": "Hardcoded Credentials",
+            "description": "Application source code contains hardcoded usernames, passwords, or API keys used for authentication.",
+            "detectionPatterns": [
+              "Password string literal assigned to variable named password, passwd, or pwd",
+              "API key or token hardcoded as a string constant",
+              "Database connection string with credentials in source code"
+            ],
+            "codeExamples": {
+              "vulnerable": "DATABASE_URL = 'postgresql://admin:P@ssw0rd_prod_2024@prod-db.internal/payments'",
+              "secure": "DATABASE_URL = os.environ.get('DATABASE_URL')"
+            },
+            "remediationGuidance": "Never hardcode credentials in source code. Use environment variables or secrets management services. Rotate all credentials that have been committed to version control. Use pre-commit hooks to detect secrets before commit.",
+            "severity": "CRITICAL"
+          },
+          {
+            "subRuleId": "OWASP-A07-2021-002",
+            "title": "Missing Multi-Factor Authentication",
+            "description": "Sensitive operations or high-privilege endpoints do not enforce multi-factor authentication, relying solely on single-factor password authentication.",
+            "detectionPatterns": [
+              "Admin endpoint with only password-based authentication",
+              "No MFA check before sensitive data access",
+              "Password reset flow without secondary verification"
+            ],
+            "codeExamples": {
+              "vulnerable": "if user.password == provided_password:\n    return generate_admin_token(user)",
+              "secure": "if user.password == provided_password and verify_totp(user, totp_code):\n    return generate_admin_token(user)"
+            },
+            "remediationGuidance": "Implement MFA for all administrative access and sensitive operations. Use TOTP or hardware keys. Ensure MFA cannot be bypassed through account recovery flows.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A07-2021-003",
+            "title": "Weak JWT Token Configuration",
+            "description": "JSON Web Tokens are configured with weak secrets, no expiration, or insecure algorithms such as none or HS256 with short keys.",
+            "detectionPatterns": [
+              "JWT algorithm set to none",
+              "JWT token without expiration claim",
+              "Short or predictable JWT secret used"
+            ],
+            "codeExamples": {
+              "vulnerable": "jwt.encode({'sub': user_id}, 'weak', algorithm='HS256')",
+              "secure": "jwt.encode({'sub': user_id, 'exp': datetime.utcnow() + timedelta(minutes=30)}, os.environ.get('JWT_SECRET'), algorithm='RS256')"
+            },
+            "remediationGuidance": "Use RS256 or ES256 algorithms for JWTs in production. Always include expiration claims. Use sufficiently long and random secrets. Validate all JWT claims on every request.",
+            "severity": "HIGH"
+          }
+        ],
+        "remediationGuidance": "Implement multi-factor authentication. Do not ship default credentials. Implement weak password checks. Ensure registration and credential recovery paths are hardened against account enumeration attacks. Use a server-side session manager that generates a new random session after login.",
+        "references": [
+          "https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures",
+          "https://cwe.mitre.org/data/definitions/287.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A08-2021",
+        "owaspCode": "A08:2021",
+        "owaspCategory": "Software and Data Integrity Failures",
+        "title": "Software and Data Integrity Failures",
+        "severity": "HIGH",
+        "cweReferences": [
+          "CWE-345",
+          "CWE-353",
+          "CWE-426",
+          "CWE-494",
+          "CWE-502",
+          "CWE-565",
+          "CWE-784",
+          "CWE-829",
+          "CWE-830",
+          "CWE-915"
+        ],
+        "description": "Software and data integrity failures relate to code and infrastructure that does not protect against integrity violations. This includes insecure deserialization, use of plugins or libraries from untrusted sources, and auto-update functionality without integrity verification.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A08-2021-001",
+            "title": "Insecure Deserialization",
+            "description": "Application deserializes data from untrusted sources without validation, allowing attackers to manipulate serialized objects to execute arbitrary code or escalate privileges.",
+            "detectionPatterns": [
+              "pickle.loads used with user-supplied data",
+              "yaml.load without Loader=yaml.SafeLoader",
+              "JSON deserialization with no schema validation"
+            ],
+            "codeExamples": {
+              "vulnerable": "data = pickle.loads(user_supplied_bytes)",
+              "secure": "import json\ndata = json.loads(user_supplied_string)\nvalidated = MySchema(**data)"
+            },
+            "remediationGuidance": "Never deserialize data from untrusted sources using unsafe formats. Avoid pickle entirely for user-supplied data. Use JSON with schema validation. Implement integrity checks and digital signatures for serialized data.",
+            "severity": "CRITICAL"
+          },
+          {
+            "subRuleId": "OWASP-A08-2021-002",
+            "title": "Dependency from Untrusted or Unverified Source",
+            "description": "Application installs packages from untrusted registries or without integrity verification, risking supply chain attacks.",
+            "detectionPatterns": [
+              "pip install from non-PyPI URL without hash verification",
+              "npm install from untrusted registry",
+              "No hash verification in requirements.txt"
+            ],
+            "codeExamples": {
+              "vulnerable": "pip install https://suspicious-site.com/mypackage.tar.gz",
+              "secure": "fastapi==0.104.1 --hash=sha256:abc123..."
+            },
+            "remediationGuidance": "Use trusted package registries only. Verify package integrity with hash checks. Use dependency lock files. Implement CI pipeline checks for supply chain integrity. Monitor for dependency confusion attacks.",
+            "severity": "HIGH"
+          }
+        ],
+        "remediationGuidance": "Use digital signatures or similar mechanisms to verify software and data is from the expected source. Ensure libraries and dependencies are consuming trusted repositories. Use a software supply chain security tool to verify components do not contain known vulnerabilities.",
+        "references": [
+          "https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures",
+          "https://cwe.mitre.org/data/definitions/502.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A09-2021",
+        "owaspCode": "A09:2021",
+        "owaspCategory": "Security Logging and Monitoring Failures",
+        "title": "Security Logging and Monitoring Failures",
+        "severity": "MEDIUM",
+        "cweReferences": [
+          "CWE-117",
+          "CWE-223",
+          "CWE-532",
+          "CWE-778"
+        ],
+        "description": "Insufficient logging and monitoring, coupled with missing or ineffective integration with incident response, allows attackers to further attack systems, maintain persistence, pivot to more systems, and tamper or extract data.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A09-2021-001",
+            "title": "PII or Sensitive Data Written to Logs",
+            "description": "Application logs contain PII such as names, SSNs, credit card numbers, passwords, or session tokens, creating compliance violations and a secondary data exposure risk.",
+            "detectionPatterns": [
+              "logger.info or logger.debug includes SSN, card_number, or cvv fields",
+              "User password or token logged in debug output",
+              "Full request body with PII fields written to log"
+            ],
+            "codeExamples": {
+              "vulnerable": "logger.info(f'User profile: name={user.full_name}, SSN={user.ssn}, card={user.card_number}')",
+              "secure": "logger.info(f'User profile fetched for user_id={user.id}')"
+            },
+            "remediationGuidance": "Never log PII, passwords, tokens, or card data. Use log masking or redaction libraries. Audit all logger statements in code reviews. Define a data classification policy and enforce it in logging standards.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A09-2021-002",
+            "title": "Missing Audit Logging for Security Events",
+            "description": "Application does not log security-relevant events such as failed logins, access control failures, or administrative actions, preventing effective incident detection and response.",
+            "detectionPatterns": [
+              "Failed authentication attempt with no log entry",
+              "Access denied event not recorded",
+              "Admin data modification with no audit trail"
+            ],
+            "codeExamples": {
+              "vulnerable": "if not user:\n    raise HTTPException(status_code=401)",
+              "secure": "if not user:\n    logger.warning(f'Failed login attempt for email={email} from IP={client_ip}')\n    raise HTTPException(status_code=401)"
+            },
+            "remediationGuidance": "Log all authentication failures, access control denials, and administrative actions. Include contextual data such as timestamp, user ID, IP address, and action attempted. Ensure logs are sent to a centralized monitoring system with alerting.",
+            "severity": "HIGH"
+          }
+        ],
+        "remediationGuidance": "Ensure all login, access control, and server-side input validation failures can be logged with sufficient user context to identify suspicious or malicious accounts. Establish effective monitoring and alerting so suspicious activities are detected and responded to in a timely fashion.",
+        "references": [
+          "https://owasp.org/Top10/A09_2021-Security_Logging_and_Monitoring_Failures",
+          "https://cwe.mitre.org/data/definitions/778.html"
+        ]
+      },
+      {
+        "owaspRuleId": "OWASP-A10-2021",
+        "owaspCode": "A10:2021",
+        "owaspCategory": "Server-Side Request Forgery (SSRF)",
+        "title": "Server-Side Request Forgery (SSRF)",
+        "severity": "HIGH",
+        "cweReferences": [
+          "CWE-918"
+        ],
+        "description": "SSRF flaws occur whenever a web application is fetching a remote resource without validating the user-supplied URL. It allows an attacker to coerce the application to send a crafted request to an unexpected destination, even when protected by a firewall, VPN, or another type of network access control list.",
+        "isActive": true,
+        "applicableLanguages": ["Python", "Java", "JavaScript", "TypeScript", "C#", "PHP", "Ruby", "Go"],
+        "version": "2021",
+        "subRules": [
+          {
+            "subRuleId": "OWASP-A10-2021-001",
+            "title": "Unvalidated URL in Server-Side HTTP Request",
+            "description": "Application makes HTTP requests to URLs provided by users without validating the destination, allowing attackers to access internal services or metadata endpoints.",
+            "detectionPatterns": [
+              "User-supplied URL passed directly to requests.get or http.client",
+              "No allowlist validation on outbound request URLs",
+              "Internal network addresses not blocked in URL validation"
+            ],
+            "codeExamples": {
+              "vulnerable": "response = requests.get(user_provided_url)",
+              "secure": "from urllib.parse import urlparse\nparsed = urlparse(user_provided_url)\nif parsed.hostname not in ALLOWED_HOSTS:\n    raise HTTPException(status_code=400)\nresponse = requests.get(user_provided_url)"
+            },
+            "remediationGuidance": "Validate and sanitize all user-supplied URLs. Use allowlists for permitted domains and protocols. Block requests to internal network ranges (10.x, 172.16.x, 192.168.x, 169.254.x). Disable HTTP redirects or validate redirect targets.",
+            "severity": "HIGH"
+          },
+          {
+            "subRuleId": "OWASP-A10-2021-002",
+            "title": "Access to Cloud Metadata Endpoint via SSRF",
+            "description": "Application does not block requests to cloud provider metadata endpoints (e.g., 169.254.169.254), allowing attackers to retrieve instance credentials and configuration.",
+            "detectionPatterns": [
+              "No block on 169.254.169.254 in URL validation",
+              "Cloud metadata IP not in deny list for outbound requests",
+              "DNS rebinding not mitigated in URL resolver"
+            ],
+            "codeExamples": {
+              "vulnerable": "requests.get(f'http://{user_input}/api/data')",
+              "secure": "import ipaddress\nresolved_ip = socket.gethostbyname(parsed.hostname)\nif ipaddress.ip_address(resolved_ip).is_private or resolved_ip == '169.254.169.254':\n    raise HTTPException(status_code=400)"
+            },
+            "remediationGuidance": "Explicitly block access to cloud metadata endpoints. Resolve DNS before making requests and validate the resolved IP is not in private or link-local ranges. Use IMDSv2 with hop limit to mitigate metadata access.",
+            "severity": "HIGH"
+          }
+        ],
+        "remediationGuidance": "Sanitize and validate all client-supplied input data. Enforce the URL schema, port, and destination with a positive allowlist. Do not send raw responses to clients. Disable HTTP redirections.",
+        "references": [
+          "https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_(SSRF)",
+          "https://cwe.mitre.org/data/definitions/918.html"
+        ]
+      }
+    ]
+  }
+}
+              
